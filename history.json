@@ -1,0 +1,18 @@
+[
+    {
+        "role": "user",
+        "content": "System.out.println(\"hello\");"
+    },
+    {
+        "role": "assistant",
+        "content": "📌 Language:\n Java\n\n\n\n📖 Explanation:\n\nThis code is a simple print statement in Java. It prints the string \"hello\" to the console.\n\n\n\n🧩 Steps:\n\n1. The code starts by declaring the print statement.\n2. The `System.out.println` method is used to print the string \"hello\".\n3. The code does not contain any variables or logic, it simply prints the string.\n\n\n\n⚡ Concepts:\n\n\n• Variables: This code does not use any variables.\n\n• Conditional Statements: There are no conditional statements in this code.\n\n\n\n⏱️ Complexity:\n\n\n• Time: O(1) - This code only performs a single operation to print the string.\n\n• Space: O(1) - The code only uses a constant amount of space to store the string and method parameters.\n\n\n\n🎯 Output:\n\nhello"
+    },
+    {
+        "role": "user",
+        "content": "System.out.print(\"hello\");"
+    },
+    {
+        "role": "assistant",
+        "content": "📌 Language:\n Java\n\n\n\n📖 Explanation:\n\nThe given code is a simple print statement in Java that outputs the string \"hello\" to the console.\n\n\n\n🧩 Steps:\n\n1. The program starts by calling the `System.out.print()` method, which prints its argument to the console.\n2. The argument passed to this method is the string \"hello\", so it will be printed to the console.\n\n\n\n⚡ Concepts:\n\n\n• String concatenation: In this code, we're not concatenating any strings, but in general, string concatenation refers to combining multiple strings into a single string.\n\n• Console output: This code demonstrates how to print text to the console using `System.out.print()`.\n\n\n\n⏱️ Complexity:\n\n\n• Time: O(1) - The program only performs a single operation (printing to the console), so its time complexity is constant.\n\n• Space: O(1) - The program only uses a small amount of memory to store the string \"hello\", so its space complexity is constant.\n\n\n\n🎯 Output:\n\nThe output will be:\n```\nhello\n```"
+    }
+]

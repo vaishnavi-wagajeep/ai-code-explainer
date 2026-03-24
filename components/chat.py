@@ -16,7 +16,11 @@ def render_chat(messages, language):
             st.markdown("### 🧠 AI Explanation")
 
             st.markdown("#### 📊 Explanation")
-            st.markdown(msg["content"])
+            st.markdown(
+                f"<pre style='color:#e2e8f0'>{msg['content']}</pre>",
+                unsafe_allow_html=True
+            )
+
             st.download_button(
                 "📥 Download",
                 msg["content"],

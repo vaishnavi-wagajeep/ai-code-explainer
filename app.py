@@ -7,6 +7,8 @@ from components.chat import render_chat
 from utils.formatter import format_output
 from utils.executor import run_code
 from utils.ai_handler import get_ai_response_stream
+import json
+import os
 
 
 # ================== PAGE CONFIG ==================
