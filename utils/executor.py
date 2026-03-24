@@ -1,15 +1,15 @@
-import sys
 import io
+import contextlib
 
 def run_code(code):
+
+    output = io.StringIO()
+
     try:
-        old_stdout = sys.stdout
-        sys.stdout = buffer = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            exec(code)
 
-        exec(code)
-
-        sys.stdout = old_stdout
-        return buffer.getvalue()
+        return output.getvalue()
 
     except Exception as e:
-        return f"Error: {e}"
+        return f"❌ Error:\n{str(e)}"

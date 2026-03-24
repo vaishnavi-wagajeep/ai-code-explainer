@@ -1,6 +1,6 @@
 import streamlit as st
 
-def render_chat(messages, code, language):
+def render_chat(messages, language):
 
     for msg in messages:
 
@@ -15,12 +15,8 @@ def render_chat(messages, code, language):
 
             st.markdown("### 🧠 AI Explanation")
 
-            st.markdown("#### 💻 Your Code")
-            st.code(code, language=language)
-
             st.markdown("#### 📊 Explanation")
-            st.markdown(f"<pre style='color:#e2e8f0'>{msg['content']}</pre>", unsafe_allow_html=True)
-
+            st.markdown(msg["content"])
             st.download_button(
                 "📥 Download",
                 msg["content"],

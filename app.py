@@ -4,62 +4,49 @@ from components.sidebar import render_sidebar
 from components.editor import render_editor
 from components.chat import render_chat
 
-from utils.ai_handler import get_ai_response
 from utils.formatter import format_output
 from utils.executor import run_code
+from utils.ai_handler import get_ai_response_stream
 
 
 # ================== PAGE CONFIG ==================
 st.set_page_config(page_title="AI Code Explainer", layout="wide")
 
 
-# ================== MODERN UI CSS ==================
+# ================== CSS ==================
 st.markdown("""
 <style>
 
-/* 🌙 Main App Background */
+/* Background */
 [data-testid="stAppViewContainer"] {
     background: linear-gradient(135deg, #0f172a, #020617);
     color: #e2e8f0;
 }
 
-/* 📌 Sidebar */
+/* Sidebar */
 [data-testid="stSidebar"] {
     background: linear-gradient(180deg, #1e293b, #0f172a);
 }
 
 /* Sidebar text */
-[data-testid="stSidebar"] * {
-    color: #e2e8f0 !important;
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] span,
+[data-testid="stSidebar"] p {
+    color: #ffffff !important;
 }
 
-/* 🔘 Inputs */
-.stSelectbox div, .stSlider {
-    background-color: #1e293b !important;
-    color: white !important;
-    border-radius: 8px;
+/* Selectbox */
+div[data-baseweb="select"] {
+    background-color: #0f172a !important;
+    border: 1px solid #334155 !important;
+    border-radius: 10px !important;
 }
 
-/* 🧠 Bot Card */
-.bot-card {
-    background: rgba(30,41,59,0.95);
-    padding: 20px;
-    border-radius: 16px;
-    margin: 15px 0;
-    box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+div[data-baseweb="select"] span {
+    color: #ffffff !important;
 }
 
-/* 👨‍💻 User Message */
-.user-msg {
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    padding: 12px;
-    border-radius: 12px;
-    margin: 10px 0;
-    text-align: right;
-    color: white;
-}
-
-/* ✨ Buttons */
+/* Buttons */
 .stButton>button {
     background: linear-gradient(90deg, #3b82f6, #06b6d4);
     color: white;
@@ -69,18 +56,28 @@ st.markdown("""
     font-weight: 600;
 }
 
-/* 📦 Output box */
+/* Chat bubbles */
+.bot-msg {
+    background: rgba(30,41,59,0.95);
+    padding: 20px;
+    border-radius: 16px;
+    margin: 15px 0;
+}
+
+.user-msg {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    padding: 12px;
+    border-radius: 12px;
+    text-align: right;
+    color: white;
+}
+
+/* Output */
 .output-box {
     background: #020617;
     border: 1px solid #334155;
     padding: 15px;
     border-radius: 10px;
-    margin-top: 10px;
-}
-
-/* Spacing */
-h3 {
-    margin-top: 20px;
 }
 
 </style>
@@ -102,8 +99,11 @@ color:transparent;'>
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-if "run_code_output" not in st.session_state:
-    st.session_state.run_code_output = ""
+if "output" not in st.session_state:
+    st.session_state.output = ""
+
+if "code" not in st.session_state:
+    st.session_state.code = ""
 
 
 # ================== SIDEBAR ==================
@@ -117,7 +117,7 @@ code = render_editor(settings["language"])
 # ================== ACTION BUTTONS ==================
 st.markdown("### ⚡ Actions")
 
-col1, col2, col3 = st.columns([1, 1, 1])
+col1, col2, col3 = st.columns(3)
 
 with col1:
     explain_btn = st.button("🧠 Explain", use_container_width=True)
@@ -129,25 +129,24 @@ with col3:
     clear_btn = st.button("🗑️ Clear", use_container_width=True)
 
 
-# ================== BUTTON LOGIC ==================
-
-# 🔥 CLEAR
+# ================== CLEAR ==================
 if clear_btn:
     st.session_state.messages = []
-    st.session_state.run_code_output = ""
+    st.session_state.output = ""
+    st.session_state.code = ""
+    st.session_state["ace_key"] = str(len(st.session_state))
     st.rerun()
 
 
-# ⚡ RUN CODE
+# ================== RUN CODE ==================
 if run_btn and code.strip():
     if settings["language"] == "python":
-        output = run_code(code)
-        st.session_state.run_code_output = output
+        st.session_state.output = run_code(code)
     else:
-        st.session_state.run_code_output = "⚠️ Code execution only supported for Python"
+        st.session_state.output = "⚠️ Only Python execution supported"
 
 
-# 🧠 EXPLAIN
+# ================== EXPLAIN (STREAMING FIXED) ==================
 if explain_btn and code.strip():
 
     if settings["feature"] == "Find Bugs":
@@ -157,9 +156,20 @@ if explain_btn and code.strip():
     else:
         task = "Explain this code clearly"
 
-    reply = get_ai_response(code, settings["model"], task)
-    reply = format_output(reply)
+    placeholder = st.empty()
+    full_response = ""
 
+    with st.spinner("🤖 AI Thinking..."):
+        for chunk in get_ai_response_stream(code, settings["model"], task):
+            full_response += chunk
+            placeholder.markdown(full_response + "▌")
+
+    # 🔥 REMOVE streaming UI after done (prevents duplicate)
+    placeholder.empty()
+
+    reply = format_output(full_response)
+
+    # Save chat
     st.session_state.messages.append({
         "role": "user",
         "content": code
@@ -171,17 +181,17 @@ if explain_btn and code.strip():
     })
 
 
-# ================== OUTPUT SECTION ==================
-
-# ⚡ Show Run Output (styled)
-if st.session_state.run_code_output:
+# ================== OUTPUT ==================
+if st.session_state.output:
     st.markdown("### ⚡ Code Output")
-    st.markdown(f'<div class="output-box">{st.session_state.run_code_output}</div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="output-box">{st.session_state.output}</div>',
+        unsafe_allow_html=True
+    )
 
 
 # ================== CHAT ==================
 render_chat(
     st.session_state.messages,
-    code,
     settings["language"]
 )

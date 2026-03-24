@@ -20,10 +20,6 @@ def render_sidebar():
 
     st.sidebar.markdown("---")
 
-    if st.sidebar.button("🗑️ Clear Chat"):
-        st.session_state.clear()
-        st.rerun()
-
     return {
         "mode": mode,
         "feature": feature,

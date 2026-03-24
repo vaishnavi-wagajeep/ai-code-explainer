@@ -1,20 +1,22 @@
-def format_output(reply):
+def format_output(text):
 
-    # Remove duplicate headings
-    if "###" in reply:
-        reply = reply.split("###")[0]
+    # Convert markdown to emoji format (backup)
+    text = text.replace("**Language:**", "📌 Language:")
+    text = text.replace("**Explanation:**", "📖 Explanation:")
+    text = text.replace("**Steps:**", "🧩 Steps:")
+    text = text.replace("**Concepts:**", "⚡ Concepts:")
+    text = text.replace("**Complexity:**", "⏱️ Complexity:")
+    text = text.replace("**Output:**", "🎯 Output:")
 
-    sections = ["📌", "📖", "🧩", "⚡", "⏱️", "🎯"]
+    # 🔥 ADD LINE BREAK AFTER EACH SECTION TITLE
+    text = text.replace("📌 Language:", "\n\n📌 Language:\n")
+    text = text.replace("📖 Explanation:", "\n\n📖 Explanation:\n")
+    text = text.replace("🧩 Steps:", "\n\n🧩 Steps:\n")
+    text = text.replace("⚡ Concepts:", "\n\n⚡ Concepts:\n")
+    text = text.replace("⏱️ Complexity:", "\n\n⏱️ Complexity:\n")
+    text = text.replace("🎯 Output:", "\n\n🎯 Output:\n")
 
-    for sec in sections:
-        reply = reply.replace(sec, f"\n\n{sec}")
+    # Fix bullet points
+    text = text.replace("• ", "\n• ")
 
-    reply = reply.replace("• ", "\n• ")
-
-    clean = []
-    for line in reply.split("\n"):
-        line = line.strip()
-        if line:
-            clean.append(line)
-
-    return "\n".join(clean[:20])
+    return text.strip()
