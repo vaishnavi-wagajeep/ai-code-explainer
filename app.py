@@ -132,12 +132,23 @@ with col3:
 
 
 # ================== CLEAR ==================
+
 if clear_btn:
+    # Clear all session state variables
     st.session_state.messages = []
     st.session_state.output = ""
     st.session_state.code = ""
-    st.session_state["ace_key"] = str(len(st.session_state))
+    
+    # Reset Ace editor key to force full refresh
+    st.session_state.ace_key = str(len(st.session_state))
+    
+    # Set a flag to hide output temporarily
+    st.session_state.show_output = False
+    
+    # Force Streamlit to rerun
     st.rerun()
+
+
 
 
 # ================== RUN CODE ==================
@@ -181,15 +192,19 @@ if explain_btn and code.strip():
         "role": "assistant",
         "content": reply
     })
+# After getting the explanation
+st.session_state.show_output = True
 
 
 # ================== OUTPUT ==================
-if st.session_state.output:
+# ================== OUTPUT ==================
+if st.session_state.output and st.session_state.get("show_output", True):
     st.markdown("### ⚡ Code Output")
     st.markdown(
         f'<div class="output-box">{st.session_state.output}</div>',
         unsafe_allow_html=True
     )
+
 
 
 # ================== CHAT ==================
