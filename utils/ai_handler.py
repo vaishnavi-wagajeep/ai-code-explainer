@@ -1,103 +1,70 @@
 import ollama
 
 
-# 🔹 Normal response (keep this as backup)
-def get_ai_response(code, model, task):
+def build_prompt(code, task, history):
 
-    prompt = f"""
-You are a programming tutor.
+    context = "\n".join(
+        [f"{m['role']}: {m['content']}" for m in history[-4:]]
+    )
 
-Task: {task}
+    if task == "Find Bugs":
+        instruction = """
+Find ALL bugs in the code.
+Explain each bug clearly.
+Then provide FULL corrected runnable code.
+Do not give instructions — directly fix the code.
+"""
+
+    elif task == "Optimize Code":
+        instruction = """
+Optimize this code for performance and readability.
+Refactor if needed.
+Return improved full code.
+Do not give suggestions only — give final optimized code.
+"""
+
+    else:
+        instruction = "Explain this code clearly."
+
+    return f"""
+You are an expert programming tutor.
+
+Conversation:
+{context}
+
+Task:
+{instruction}
 
 Code:
 {code}
 
-⚠️ IMPORTANT:
-- STRICTLY follow the format below
-- DO NOT use **bold text**
-- ONLY use the given emojis
-- DO NOT change headings
-
-Format:
+STRICT FORMAT:
 
 📌 Language:
-(write only language)
-
 📖 Explanation:
-(write explanation)
-
+🐞 Bugs (if any):
 🧩 Steps:
-• step 1
-• step 2
-
 ⚡ Concepts:
-• concept 1
-• concept 2
-
 ⏱️ Complexity:
-• Time:
-• Space:
-
 🎯 Output:
-(write output)
+💡 Fixed Code:
 """
 
-    response = ollama.chat(
-        model=model,
-        messages=[{"role": "user", "content": prompt}]
-    )
 
-    return response["message"]["content"]
+def get_ai_response_stream(code, model, task, history):
 
+    try:
+        prompt = build_prompt(code, task, history)
 
-# 🔥 NEW: Streaming response (ChatGPT-style)
-def get_ai_response_stream(code, model, task):
+        stream = ollama.chat(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            stream=True
+        )
 
-    prompt = f"""
-You are a programming tutor.
+        for chunk in stream:
+            if "message" in chunk:
+                yield chunk["message"]["content"]
 
-Task: {task}
-
-Code:
-{code}
-
-⚠️ IMPORTANT:
-- STRICTLY follow the format below
-- DO NOT use **bold text**
-- ONLY use the given emojis
-- DO NOT change headings
-
-Format:
-
-📌 Language:
-(write only language)
-
-📖 Explanation:
-(write explanation)
-
-🧩 Steps:
-• step 1
-• step 2
-
-⚡ Concepts:
-• concept 1
-• concept 2
-
-⏱️ Complexity:
-• Time:
-• Space:
-
-🎯 Output:
-(write output)
-"""
-
-    stream = ollama.chat(
-        model=model,
-        messages=[{"role": "user", "content": prompt}],
-        stream=True  # 🔥 enables streaming
-    )
-
-    # Yield response chunk by chunk
-    for chunk in stream:
-        if "message" in chunk and "content" in chunk["message"]:
-            yield chunk["message"]["content"]
+    except Exception as e:
+        yield f"⚠️ {str(e)}"

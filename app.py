@@ -1,214 +1,150 @@
 import streamlit as st
+import re
+import matplotlib.pyplot as plt
 
 from components.sidebar import render_sidebar
 from components.editor import render_editor
-from components.chat import render_chat
 
-from utils.formatter import format_output
-from utils.executor import run_code
 from utils.ai_handler import get_ai_response_stream
-import json
-import os
+from utils.executor import run_code
+from utils.formatter import format_output
+from utils.complexity import analyze_complexity
 
+st.set_page_config(page_title="AI Code Studio Pro", layout="wide")
 
-# ================== PAGE CONFIG ==================
-st.set_page_config(page_title="AI Code Explainer", layout="wide")
-
-
-# ================== CSS ==================
-st.markdown("""
-<style>
-
-/* Background */
-[data-testid="stAppViewContainer"] {
-    background: linear-gradient(135deg, #0f172a, #020617);
-    color: #e2e8f0;
-}
-
-/* Sidebar */
-[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #1e293b, #0f172a);
-}
-
-/* Sidebar text */
-[data-testid="stSidebar"] label,
-[data-testid="stSidebar"] span,
-[data-testid="stSidebar"] p {
-    color: #ffffff !important;
-}
-
-/* Selectbox */
-div[data-baseweb="select"] {
-    background-color: #0f172a !important;
-    border: 1px solid #334155 !important;
-    border-radius: 10px !important;
-}
-
-div[data-baseweb="select"] span {
-    color: #ffffff !important;
-}
-
-/* Buttons */
-.stButton>button {
-    background: linear-gradient(90deg, #3b82f6, #06b6d4);
-    color: white;
-    border-radius: 10px;
-    padding: 10px;
-    border: none;
-    font-weight: 600;
-}
-
-/* Chat bubbles */
-.bot-msg {
-    background: rgba(30,41,59,0.95);
-    padding: 20px;
-    border-radius: 16px;
-    margin: 15px 0;
-}
-
-.user-msg {
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    padding: 12px;
-    border-radius: 12px;
-    text-align: right;
-    color: white;
-}
-
-/* Output */
-.output-box {
-    background: #020617;
-    border: 1px solid #334155;
-    padding: 15px;
-    border-radius: 10px;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
-# ================== TITLE ==================
-st.markdown("""
-<h1 style='text-align:center;
-background: linear-gradient(90deg,#3b82f6,#06b6d4);
--webkit-background-clip:text;
-color:transparent;'>
-💬 AI Code Explainer
-</h1>
-""", unsafe_allow_html=True)
-
-
-# ================== SESSION ==================
+# ---------------- SESSION ----------------
 if "messages" not in st.session_state:
     st.session_state.messages = []
-
-if "output" not in st.session_state:
-    st.session_state.output = ""
 
 if "code" not in st.session_state:
     st.session_state.code = ""
 
+if "output" not in st.session_state:
+    st.session_state.output = ""
 
-# ================== SIDEBAR ==================
+if "show_chat" not in st.session_state:
+    st.session_state.show_chat = False
+
+# ---------------- LANGUAGE DETECTION ----------------
+def detect_language(code):
+    if re.search(r"#include|std::|cout", code):
+        return "cpp"
+    elif re.search(r"System\.out\.println|Scanner", code):
+        return "java"
+    elif re.search(r"def |import |print\(", code):
+        return "python"
+    elif re.search(r"function|console\.log", code):
+        return "javascript"
+    return "unknown"
+
+# ---------------- UI ----------------
+st.title("🚀 AI Code Studio Pro")
+
 settings = render_sidebar()
 
+auto_detect = st.toggle("🧠 Auto Detect Language", value=True)
 
-# ================== EDITOR ==================
 code = render_editor(settings["language"])
 
+# ---------------- AUTO LANGUAGE UPDATE ----------------
+if code.strip() and auto_detect:
+    detected = detect_language(code)
 
-# ================== ACTION BUTTONS ==================
-st.markdown("### ⚡ Actions")
+    if detected != "unknown" and detected != settings["language"]:
+        st.session_state.language = detected
+        st.success(f"Auto-detected & switched to: {detected}")
+
+# ---------------- INFO ----------------
+st.info(f"Model: {settings['model']} | Language: {settings['language']}")
+
+# ---------------- TABS ----------------
+tab1, tab2, tab3 = st.tabs(["🧠 Explain", "🐞 Bugs", "⚡ Optimize"])
 
 col1, col2, col3 = st.columns(3)
 
-with col1:
-    explain_btn = st.button("🧠 Explain", use_container_width=True)
+run_btn = col1.button("⚡ Run Code")
+complex_btn = col2.button("📊 Complexity")
+clear_btn = col3.button("🗑️ Clear")
 
-with col2:
-    run_btn = st.button("⚡ Run Code", use_container_width=True)
-
-with col3:
-    clear_btn = st.button("🗑️ Clear", use_container_width=True)
-
-
-# ================== CLEAR ==================
-
+# CLEAR
 if clear_btn:
-    # Clear all session state variables
     st.session_state.messages = []
     st.session_state.output = ""
-    st.session_state.code = ""
-    
-    # Reset Ace editor key to force full refresh
-    st.session_state.ace_key = str(len(st.session_state))
-    
-    # Set a flag to hide output temporarily
-    st.session_state.show_output = False
-    
-    # Force Streamlit to rerun
+    st.session_state.show_chat = False
     st.rerun()
 
+# RUN
+if run_btn and code:
+    st.session_state.output = run_code(code, settings["language"])
 
+# ---------------- COMPLEXITY ----------------
+if complex_btn and code:
+    st.subheader("📊 Complexity Graph")
 
+    result = analyze_complexity(code)
+    values = []
 
-# ================== RUN CODE ==================
-if run_btn and code.strip():
-    if settings["language"] == "python":
-        st.session_state.output = run_code(code)
+    for line in result.split("\n"):
+        if "Complexity:" in line:
+            values.append(int(line.split(":")[1].strip()))
+
+    if values:
+        plt.figure()
+        plt.plot(values)
+        st.pyplot(plt)
     else:
-        st.session_state.output = "⚠️ Only Python execution supported"
+        st.warning("No complexity data")
 
-
-# ================== EXPLAIN (STREAMING FIXED) ==================
-if explain_btn and code.strip():
-
-    if settings["feature"] == "Find Bugs":
-        task = "Find bugs in this code"
-    elif settings["feature"] == "Optimize Code":
-        task = "Optimize this code"
-    else:
-        task = "Explain this code clearly"
-
+# ---------------- AI RUN ----------------
+def run_ai(task):
     placeholder = st.empty()
-    full_response = ""
+    full = ""
 
-    with st.spinner("🤖 AI Thinking..."):
-        for chunk in get_ai_response_stream(code, settings["model"], task):
-            full_response += chunk
-            placeholder.markdown(full_response + "▌")
+    with st.spinner("🤖 AI Processing..."):
+        for chunk in get_ai_response_stream(
+            code,
+            settings["model"],
+            task,
+            st.session_state.messages
+        ):
+            full += chunk
+            placeholder.markdown(full + "▌")
 
-    # 🔥 REMOVE streaming UI after done (prevents duplicate)
-    placeholder.empty()
+    placeholder.markdown(full)
 
-    reply = format_output(full_response)
+    reply = format_output(full)
 
-    # Save chat
-    st.session_state.messages.append({
-        "role": "user",
-        "content": code
-    })
+    st.session_state.messages.append({"role": "user", "content": code})
+    st.session_state.messages.append({"role": "assistant", "content": reply})
 
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": reply
-    })
-# After getting the explanation
-st.session_state.show_output = True
+    # 👇 show chat only after action
+    st.session_state.show_chat = True
 
 
-# ================== OUTPUT ==================
-# ================== OUTPUT ==================
-if st.session_state.output and st.session_state.get("show_output", True):
-    st.markdown("### ⚡ Code Output")
-    st.markdown(
-        f'<div class="output-box">{st.session_state.output}</div>',
-        unsafe_allow_html=True
-    )
+# ---------------- TAB LOGIC ----------------
+with tab1:
+    if st.button("Explain Now"):
+        run_ai("Explain Code")
 
+with tab2:
+    st.warning("Detecting bugs and fixing code...")
+    if st.button("Find Bugs"):
+        run_ai("Find Bugs")
 
+with tab3:
+    st.success("Optimizing code for performance...")
+    if st.button("Optimize"):
+        run_ai("Optimize Code")
 
-# ================== CHAT ==================
-render_chat(
-    st.session_state.messages,
-    settings["language"]
-)
+# ---------------- OUTPUT ----------------
+if st.session_state.output:
+    st.subheader("⚡ Output")
+    st.code(st.session_state.output)
+
+# ---------------- SIDEBAR CHAT ----------------
+if st.session_state.show_chat:
+    with st.sidebar:
+        st.markdown("## 💬 Chat History")
+        for msg in st.session_state.messages[-6:]:
+            role = "🧑" if msg["role"] == "user" else "🤖"
+            st.markdown(f"{role}: {msg['content'][:120]}...")

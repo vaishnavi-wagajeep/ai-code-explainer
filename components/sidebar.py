@@ -1,28 +1,31 @@
 import streamlit as st
 
+
 def render_sidebar():
 
-    st.sidebar.markdown("## ⚙️ Settings")
+    if "language" not in st.session_state:
+        st.session_state.language = "python"
 
-    mode = st.sidebar.selectbox("📊 Mode", ["Basic", "Deep Analysis"])
+    st.sidebar.title("⚙️ Control Panel")
 
-    feature = st.sidebar.selectbox(
-        "🧩 Feature",
-        ["Explain Code", "Find Bugs", "Optimize Code"]
+    model = st.sidebar.selectbox(
+        "🧠 Model",
+        ["llama3", "phi3","tinyllama"]
     )
-
-    model = st.sidebar.selectbox("🤖 Model", ["llama3", "phi3"])
 
     language = st.sidebar.selectbox(
         "💻 Language",
-        ["python", "java", "c", "cpp", "javascript"]
+        ["python", "java", "cpp", "c", "javascript"],
+        index=["python", "java", "cpp", "c", "javascript"].index(
+            st.session_state.language
+        )
     )
 
-    st.sidebar.markdown("---")
+    st.session_state.language = language
+
+    st.sidebar.success(f"{model} ready")
 
     return {
-        "mode": mode,
-        "feature": feature,
         "model": model,
         "language": language
     }

@@ -1,23 +1,19 @@
-import streamlit as st
 from streamlit_ace import st_ace
+import streamlit as st
+
 
 def render_editor(language):
 
-    if "code" not in st.session_state:
-        st.session_state.code = ""
-
-    st.markdown("### 💻 Write Your Code")
+    st.subheader(f"📝 {language.upper()} Editor")
 
     code = st_ace(
         value=st.session_state.code,
         language=language,
         theme="monokai",
-        height=300,
-        auto_update=True,
-        key=st.session_state.get("ace_key", "ace_editor")
+        height=400,
+        key="ace_editor",
+        auto_update=True
     )
 
-    if code is not None:
-        st.session_state.code = code
-
+    st.session_state.code = code if code else ""
     return st.session_state.code

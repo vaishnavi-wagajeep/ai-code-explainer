@@ -1,30 +1,12 @@
 import streamlit as st
 
-def render_chat(messages, language):
+
+def render_chat(messages):
+
+    st.subheader("💬 Chat History")
 
     for msg in messages:
-
         if msg["role"] == "user":
-            st.markdown(
-                f'<div class="user-msg">👨‍💻 {msg["content"]}</div>',
-                unsafe_allow_html=True
-            )
-
+            st.markdown(f"🧑 **You:**\n```{msg['content']}```")
         else:
-            st.markdown('<div class="bot-msg">', unsafe_allow_html=True)
-
-            st.markdown("### 🧠 AI Explanation")
-
-            st.markdown("#### 📊 Explanation")
-            st.markdown(
-                f"<pre style='color:#e2e8f0'>{msg['content']}</pre>",
-                unsafe_allow_html=True
-            )
-
-            st.download_button(
-                "📥 Download",
-                msg["content"],
-                file_name="explanation.txt"
-            )
-
-            st.markdown("</div>", unsafe_allow_html=True)
+            st.markdown(f"🤖 **AI:**\n{msg['content']}")
