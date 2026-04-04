@@ -5,17 +5,41 @@ except:
 
 
 def analyze_complexity(code):
+    if not code.strip():
+        return []
+
+    # If Radon not installed → fallback
     if not cc_visit:
-        return "Radon not installed"
+        return fallback_complexity(code)
 
     try:
         results = cc_visit(code)
 
-        output = []
-        for r in results:
-            output.append(f"{r.name} Complexity: {r.complexity}")
+        # extract numeric complexity values
+        values = [r.complexity for r in results]
 
-        return "\n".join(output) if output else "No functions"
+        # if no functions → fallback
+        if not values:
+            return fallback_complexity(code)
+
+        return values
 
     except:
-        return "Error analyzing"
+        return fallback_complexity(code)
+
+
+# 🔥 fallback (always works)
+def fallback_complexity(code):
+    lines = code.split("\n")
+    values = []
+    depth = 0
+
+    for line in lines:
+        stripped = line.strip()
+
+        if "for " in stripped or "while " in stripped:
+            depth += 1
+
+        values.append(depth)
+
+    return values

@@ -2,30 +2,58 @@ import streamlit as st
 
 
 def render_sidebar():
-
+    # ✅ Ensure language exists in session
     if "language" not in st.session_state:
         st.session_state.language = "python"
 
-    st.sidebar.title("⚙️ Control Panel")
-
-    model = st.sidebar.selectbox(
+    # ---------------- MODEL ----------------
+    model = st.selectbox(   # ✅ FIX: removed st.sidebar
         "🧠 Model",
-        ["llama3", "phi3","tinyllama"]
+        ["phi3", "tinyllama"],
+        index=0
     )
 
-    language = st.sidebar.selectbox(
+    # ---------------- LANGUAGE ----------------
+    languages = ["python", "java", "cpp", "c", "javascript"]
+
+    try:
+        current_index = languages.index(st.session_state.language)
+    except ValueError:
+        current_index = 0
+
+    language = st.selectbox(   # ✅ FIX: removed st.sidebar
         "💻 Language",
-        ["python", "java", "cpp", "c", "javascript"],
-        index=["python", "java", "cpp", "c", "javascript"].index(
-            st.session_state.language
-        )
+        languages,
+        index=current_index
     )
 
+    # ✅ Save selection
     st.session_state.language = language
 
-    st.sidebar.success(f"{model} ready")
+    st.markdown("---")
+    st.success(f"✅ {model} ready")
 
     return {
         "model": model,
         "language": language
     }
+
+
+# ---------------- SIDEBAR ----------------
+
+settings = None
+page = None
+
+with st.sidebar:
+    st.title("📂 Navigation")
+
+    page = st.radio("", ["Editor", "History"])
+
+    if st.button("Logout"):
+        st.session_state.user = None
+        st.rerun()
+
+    # ✅ ONLY show controls in Editor
+    if page == "Editor":
+        st.markdown("## ⚙️ Control Panel")  # keep UI same feel
+        settings = render_sidebar()
